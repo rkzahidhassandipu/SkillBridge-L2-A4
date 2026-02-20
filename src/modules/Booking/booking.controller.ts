@@ -4,10 +4,18 @@ import { date, success } from "better-auth";
 
 const createBooking = async (req: Request, res: Response) => {
   try {
-    const studentId = req.user!.id;
+    const studentId = req.user?.id;
+
+    if (!studentId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
+
     const { tutorId, categoryId, date, timeSlot } = req.body;
 
-    // Validation
+    // Basic validation
     if (!tutorId || !categoryId || !date || !timeSlot) {
       return res.status(400).json({
         success: false,
@@ -15,21 +23,32 @@ const createBooking = async (req: Request, res: Response) => {
       });
     }
 
+    const parsedDate = new Date(date);
+
+    if (isNaN(parsedDate.getTime())) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid date format",
+      });
+    }
+
     const booking = await bookingServices.createBooking({
       studentId,
       tutorId,
       categoryId,
-      date: new Date(date),
+      date: parsedDate,
       timeSlot,
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
+      message: "Booking created successfully",
       data: booking,
     });
   } catch (error: any) {
     console.error("Booking error:", error);
-    res.status(400).json({
+
+    return res.status(400).json({
       success: false,
       message: error.message || "Booking failed",
     });
@@ -80,6 +99,9 @@ const updateBookingStatus = async (req: Request, res: Response) => {
     res.status(400).json({ success: false, message: error.message });
   }
 };
+
+
+
 export const bookingController = {
   createBooking,
   getStudentBookings,

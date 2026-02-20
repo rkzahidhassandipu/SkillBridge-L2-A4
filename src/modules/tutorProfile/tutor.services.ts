@@ -1,3 +1,4 @@
+import { UserStatus } from "../../../generated/prisma/client";
 import { prisma } from "../../lib/prisma";
 
 const createTutorProfile = async (
@@ -133,7 +134,9 @@ const getAllTutors = async (filters: FilterOptions) => {
         select: {
           id: true,
           name: true,
-          email: true
+          email: true,
+          image: true,
+          phone: true
         }
       },
       categories: {
@@ -155,7 +158,9 @@ const getTutorById = async (id: string) => {
         select: {
           id: true,
           name: true,
-          email: true
+          email: true,
+          phone: true,
+          image: true
         }
       },
       categories: {
@@ -171,10 +176,82 @@ const getTutorById = async (id: string) => {
   }
   return tutor
 }
+
+const getUserById = async (id: string) => {
+  return await prisma.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      status: true,
+      emailVerified: true,
+      phone: true,
+      image: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+};
+
+interface UpdateUserInput {
+  name?: string;
+  email?: string;
+  image?: string;
+  phone?: string;
+  status?: UserStatus;
+}
+
+const updateUserById = async (id: string, data: UpdateUserInput) => {
+  const { status, ...rest } = data;
+
+  return await prisma.user.update({
+    where: { id },
+    data: {
+      ...rest,
+      ...(status ? { status } : {}),
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      status: true,
+      emailVerified: true,
+      image: true,
+      phone: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+};
+
+const getTutorUsers = async () => {
+  return await prisma.user.findMany({
+    where: {
+      role: "TUTOR",
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      status: true,
+      image: true,
+      phone: true,
+      createdAt: true,
+    },
+  });
+};
+
 export const tutorProfileServices = {
   createTutorProfile,
   getTutorProfileByUserId,
   updateTutorProfile,
   getAllTutors,
-  getTutorById
+  getTutorById,
+  getUserById,
+  updateUserById,
+  getTutorUsers
 }

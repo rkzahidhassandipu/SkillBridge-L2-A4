@@ -11,38 +11,59 @@ interface CreateBookingInput {
 }
 
 const createBooking = async (data: CreateBookingInput) => {
-  // 1️⃣ Prevent double booking
-  const exists = await prisma.booking.findFirst({
-    where: {
-      tutorId: data.tutorId,
-      date: data.date,
-      timeSlot: data.timeSlot,
-      status: "CONFIRMED",
-    },
-  });
+  const { studentId, tutorId, categoryId, date, timeSlot } = data;
 
-  if (exists) {
-    throw new Error("This slot is already booked for the tutor");
-  }
-
-  // 2️⃣ Prevent student booking themselves (if tutorId === studentId)
-  if (data.tutorId === data.studentId) {
+  // 1️⃣ Prevent self booking
+  if (studentId === tutorId) {
     throw new Error("You cannot book your own session");
   }
 
-  // 3️⃣ Create booking
+  // 2️⃣ Prevent booking in the past
+  const now = new Date();
+  if (date < now) {
+    throw new Error("You cannot book a past date");
+  }
+
+  // 3️⃣ Check if tutor exists
+  const tutorExists = await prisma.user.findUnique({
+    where: { id: tutorId },
+  });
+
+  if (!tutorExists) {
+    throw new Error("Tutor not found");
+  }
+
+  // 4️⃣ Prevent double booking
+  const existingBooking = await prisma.booking.findFirst({
+    where: {
+      tutorId,
+      date,
+      timeSlot,
+      status: BookingStatus.CONFIRMED,
+    },
+  });
+
+  if (existingBooking) {
+    throw new Error("This slot is already booked for the tutor");
+  }
+
+  // 5️⃣ Create booking
   const booking = await prisma.booking.create({
     data: {
-      student: { connect: { id: data.studentId } },
-      tutor: { connect: { id: data.tutorId } },
-      category: { connect: { id: data.categoryId } },
-      date: data.date,
-      timeSlot: data.timeSlot,
-      status: "CONFIRMED",
+      student: { connect: { id: studentId } },
+      tutor: { connect: { id: tutorId } },
+      category: { connect: { id: categoryId } },
+      date,
+      timeSlot,
+      status: BookingStatus.CONFIRMED,
     },
     include: {
-      student: { select: { id: true, name: true, email: true } },
-      tutor: { select: { id: true, name: true, email: true } },
+      student: {
+        select: { id: true, name: true, email: true },
+      },
+      tutor: {
+        select: { id: true, name: true, email: true },
+      },
       category: true,
     },
   });

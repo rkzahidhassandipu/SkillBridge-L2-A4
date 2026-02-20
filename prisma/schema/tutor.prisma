@@ -14,13 +14,13 @@ model TutorProfile {
 }
 
 model TutorAvailability {
-  id             String @id @default(uuid())
+  id             String       @id @default(uuid())
   tutorProfileId String
-  day            String
+  day            String? 
   startTime      String
   endTime        String
 
-  tutorProfile TutorProfile @relation(fields: [tutorProfileId], references: [id])
+  tutorProfile   TutorProfile @relation(fields: [tutorProfileId], references: [id])
 
   @@unique([tutorProfileId, day, startTime, endTime])
 }
@@ -28,6 +28,7 @@ model TutorAvailability {
 model Category {
   id   String @id @default(uuid())
   name String @unique
+  description String?
 
   tutors   TutorCategory[]
   bookings Booking[]

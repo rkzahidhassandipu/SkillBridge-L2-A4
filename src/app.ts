@@ -6,6 +6,8 @@ import { categoryRouter } from "./modules/category/category.router";
 import { tutorProfileRouter } from "./modules/tutorProfile/tutor.router";
 import { availabilityRouter } from "./modules/availability/availability.router";
 import { bookingRouter } from "./modules/Booking/booking.router";
+import { adminRouter } from "./modules/admin/admin.router";
+import { reviewRouter } from "./modules/review/review.router";
 
 const app: Application = express();
 
@@ -32,6 +34,8 @@ app.use("/api", categoryRouter)
 app.use("/profile", tutorProfileRouter)
 app.use("/booking", bookingRouter)
 app.use("/availability", availabilityRouter)
+app.use("/admin", adminRouter)
+app.use("/review", reviewRouter)
 
 app.get("/", (req, res) => {
     res.send("SkillBridge API is running 🚀");
